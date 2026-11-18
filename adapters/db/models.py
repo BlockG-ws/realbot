@@ -101,6 +101,16 @@ class Lottery(models.Model):
         table = "lottery"
 
 
+class PinExpiration(models.Model):
+    chat_id = fields.BigIntField(index=True)
+    message_id = fields.BigIntField()
+    expires_at = fields.DatetimeField()
+
+    class Meta:
+        table = "pin_expiration"
+        unique_together = (("chat_id", "message_id"),)
+
+
 class NoDupState(models.Model):
 
     # 群组 ID（按群分别记录）

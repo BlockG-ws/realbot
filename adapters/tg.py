@@ -34,6 +34,7 @@ from core.middleware.anti_fake_channel import AntiFakeChannelUsersMiddleware
 from core.middleware.mars import MARSMiddleware
 from core.middleware.meme import ThreeKingdomsMiddleWare
 from core.post_to_fedi import router as fedi_router
+from core.pin import handle_pin_command, recover_pin_jobs
 
 from core.bitflip import handle_bitflip_command
 from core.link import handle_tg_links
@@ -88,6 +89,7 @@ class TelegramAdapter:
         """Run tasks after bot has started."""
         pending = await get_all_unended_jobs()
         Scheduler().start()
+        await recover_pin_jobs(self.bot)
         if pending:
             logging.info("Recovering jobs...")
             from adapters.scheduler.lottery import recover_lottery_jobs
@@ -148,7 +150,8 @@ class TelegramAdapter:
         # unpin_router.message(F.chat.type.in_({'group', 'supergroup'}) & F.sender_chat & (
         #            F.sender_chat.type == 'channel'))(
         #    handle_unpin_channel_message)
-        # repeater 模块
+        # pin
+        router.message(Command("p"))(handle_pin_command)
         # 反频道马甲 anti_fake_users 模块
         router.message(Command("fake"))(handle_channel_manage_command)
         anti_anonymous_router.message(

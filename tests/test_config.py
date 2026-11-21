@@ -24,6 +24,8 @@ matrix:
   user_id: "@bot:matrix.org"
 
 features:
+  hxp:
+    enable: false
   actions:
     enable: true
   bitflip:
@@ -84,6 +86,7 @@ class TestConfig(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.config.is_global_feature_enabled("actions"))
         self.assertTrue(self.config.is_global_feature_enabled("welcome"))
         self.assertFalse(self.config.is_global_feature_enabled("disabled_feature"))
+        self.assertFalse(self.config.is_global_feature_enabled("hxp"))
         self.assertFalse(self.config.is_global_feature_enabled("nonexistent"))
 
     async def test_is_feature_enabled_global_fallback(self):

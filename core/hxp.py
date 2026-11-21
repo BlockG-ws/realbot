@@ -119,9 +119,15 @@ async def handle_hxp_decision(query: CallbackQuery, callback_data: HxpDecision) 
                 (
                     entity
                     for entity in message.entities or []
-                    if entity.type == "text_link"
-                    and entity.url
-                    and entity.url.startswith("tg://user?id=")
+                    if entity.offset == 0
+                    and (
+                        entity.type == "text_mention"
+                        or (
+                            entity.type == "text_link"
+                            and entity.url
+                            and entity.url.startswith("tg://user?id=")
+                        )
+                    )
                 ),
                 None,
             )
@@ -130,9 +136,12 @@ async def handle_hxp_decision(query: CallbackQuery, callback_data: HxpDecision) 
                 start = requester_entity.offset * 2
                 end = start + requester_entity.length * 2
                 requester_name = encoded_text[start:end].decode("utf-16-le")
+            elif message.reply_to_message and message.reply_to_message.from_user:
+                requester_name = message.reply_to_message.from_user.full_name
             else:
-                requester_name = "请求者"
-            status = f"换新篇成功，新的{html.quote(requester_name)}已产生。"
+                await query.answer("无法读取发起人的名称，请重新发起换新篇请求。")
+                return
+            status = f"换新篇成功，新的{requester_name}已产生。"
         else:
             status = "根本就没有这样的操作！你不许换新篇！！！"
         await message.edit_text(

@@ -118,7 +118,7 @@ class TestHxp(unittest.IsolatedAsyncioTestCase):
         await self.press(10, sent, {**self.recipient, "username": "BOB"}, 0)
         edit, answer = [call.args[0] for call in self.api.await_args_list]
         self.assertIsInstance(edit, EditMessageText)
-        self.assertTrue(edit.text.endswith("换新篇成功，新的<Alice>已产生。"))
+        self.assertTrue(edit.text.endswith("换新篇成功，新的Bob已产生。"))
         self.assertIsNone(edit.reply_markup)
         self.assertIsInstance(answer, AnswerCallbackQuery)
 
@@ -144,35 +144,30 @@ class TestHxp(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(answer, AnswerCallbackQuery)
         self.assertIn("不可用", answer.text)
 
-    async def test_accept_reads_telegram_text_mention(self):
+    async def test_reply_to_other_user_produces_new_recipient(self):
+        sent = await self.send_command(
+            "/hxp", reply_to_message=self.message(2, "你好", self.recipient)
+        )
+        buttons = sent.reply_markup.inline_keyboard[0]
+        self.assertEqual(HxpDecision.unpack(buttons[0].callback_data).target, "2")
+        await self.press(60, sent, self.recipient, 0)
+        edit, answer = [call.args[0] for call in self.api.await_args_list]
+        self.assertTrue(edit.text.endswith("换新篇成功，新的Bob已产生。"))
+        self.assertIsNone(edit.parse_mode)
+        self.assertEqual(answer.text, "换新篇成功，新的Bob已产生。")
+
+    async def test_recipient_name_does_not_depend_on_message_entities(self):
         sent = await self.send_command("/hxp@bob")
+        recipient = {
+            **self.recipient, "username": "bob", "first_name": "<小张> & 🌟", "last_name": "同学",
+        }
         await self.press(
-            60, sent, {**self.recipient, "username": "bob"}, 0,
-            entities=[{
-                "type": "text_mention", "offset": 0, "length": 7,
-                "user": self.sender,
-            }],
+            61, sent, recipient, 0, entities=[],
+            reply_to_message=self.message(1, "/hxp@bob", self.sender),
         )
         edit, answer = [call.args[0] for call in self.api.await_args_list]
-        self.assertTrue(edit.text.endswith("换新篇成功，新的<Alice>已产生。"))
-        self.assertIsNone(edit.parse_mode)
-        self.assertEqual(answer.text, "换新篇成功，新的<Alice>已产生。")
-
-    async def test_missing_entity_uses_original_request_sender(self):
-        sent = await self.send_command("/hxp@bob")
-        await self.press(
-            61, sent, {**self.recipient, "username": "bob"}, 0,
-            entities=[], reply_to_message=self.message(1, "/hxp@bob", self.sender),
-        )
-        edit = self.api.await_args_list[0].args[0]
-        self.assertTrue(edit.text.endswith("换新篇成功，新的<Alice>已产生。"))
-
-    async def test_missing_requester_does_not_invent_a_name(self):
-        sent = await self.send_command("/hxp@bob")
-        await self.press(62, sent, {**self.recipient, "username": "bob"}, 0, entities=[])
-        (answer,) = [call.args[0] for call in self.api.await_args_list]
-        self.assertIsInstance(answer, AnswerCallbackQuery)
-        self.assertIn("无法读取发起人的名称", answer.text)
+        self.assertTrue(edit.text.endswith("换新篇成功，新的<小张> & 🌟 同学已产生。"))
+        self.assertEqual(answer.text, "换新篇成功，新的<小张> & 🌟 同学已产生。")
 
     async def test_concurrent_buttons_only_edit_once(self):
         sent = await self.send_command("/hxp@bob")
@@ -195,4 +190,4 @@ class TestHxp(unittest.IsolatedAsyncioTestCase):
             await first
         edits = [call.args[0] for call in self.api.await_args_list if isinstance(call.args[0], EditMessageText)]
         self.assertEqual(len(edits), 1)
-        self.assertTrue(edits[0].text.endswith("换新篇成功，新的<Alice>已产生。"))
+        self.assertTrue(edits[0].text.endswith("换新篇成功，新的Bob已产生。"))

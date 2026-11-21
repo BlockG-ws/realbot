@@ -55,14 +55,14 @@ async def handle_hxp(message: Message, command: CommandObject, bot: Bot) -> None
         recipient = None
 
     if recipient:
-        if recipient.id == sender.id or recipient.is_bot:
-            await message.reply("请选择一位其他群友发起换新篇请求。")
+        if recipient.is_bot:
+            await message.reply("不能对 Bot 发起换新篇请求。")
             return
         target = str(recipient.id)
         recipient_label = html.link(html.quote(recipient.full_name), f"tg://user?id={recipient.id}")
     elif username:
-        if username in ((sender.username or "").lower(), bot_username):
-            await message.reply("请选择一位其他群友发起换新篇请求。")
+        if username == bot_username:
+            await message.reply("不能对 Bot 发起换新篇请求。")
             return
         target = recipient_label = f"@{username}"
     else:

@@ -18,6 +18,9 @@ matrix:
 
 # global features settings
 features:
+  # 换新篇请求
+  hxp:
+    enable: false
   # 启用 /打 这样的指令
   actions:
     enable: true

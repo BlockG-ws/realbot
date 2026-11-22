@@ -55,14 +55,14 @@ async def handle_hxp(message: Message, command: CommandObject, bot: Bot) -> None
         recipient = None
 
     if recipient:
-        if recipient.id == sender.id or recipient.is_bot:
-            await message.reply("请选择一位其他群友发起换新篇请求。")
+        if recipient.is_bot:
+            await message.reply("不能对 Bot 发起换新篇请求。")
             return
         target = str(recipient.id)
         recipient_label = html.link(html.quote(recipient.full_name), f"tg://user?id={recipient.id}")
     elif username:
-        if username in ((sender.username or "").lower(), bot_username):
-            await message.reply("请选择一位其他群友发起换新篇请求。")
+        if username == bot_username:
+            await message.reply("不能对 Bot 发起换新篇请求。")
             return
         target = recipient_label = f"@{username}"
     else:
@@ -115,24 +115,7 @@ async def handle_hxp_decision(query: CallbackQuery, callback_data: HxpDecision) 
     _resolving.add(key)
     try:
         if callback_data.accept:
-            requester_entity = next(
-                (
-                    entity
-                    for entity in message.entities or []
-                    if entity.type == "text_link"
-                    and entity.url
-                    and entity.url.startswith("tg://user?id=")
-                ),
-                None,
-            )
-            if requester_entity:
-                encoded_text = message.text.encode("utf-16-le")
-                start = requester_entity.offset * 2
-                end = start + requester_entity.length * 2
-                requester_name = encoded_text[start:end].decode("utf-16-le")
-            else:
-                requester_name = "请求者"
-            status = f"换新篇成功，新的{html.quote(requester_name)}已产生。"
+            status = f"换新篇成功，新的{user.full_name}已产生。"
         else:
             status = "根本就没有这样的操作！你不许换新篇！！！"
         await message.edit_text(

@@ -35,7 +35,7 @@ from core.middleware.anti_fake_channel import AntiFakeChannelUsersMiddleware
 from core.middleware.mars import MARSMiddleware
 from core.middleware.meme import ThreeKingdomsMiddleWare
 from core.post_to_fedi import router as fedi_router
-from core.pin import handle_pin_command, recover_pin_jobs
+from core.pin import handle_pin_command, recover_pin_jobs, handle_stronghold_invite
 
 from core.bitflip import handle_bitflip_command
 from core.link import handle_tg_links
@@ -153,6 +153,12 @@ class TelegramAdapter:
         #    handle_unpin_channel_message)
         # pin
         router.message(Command("p"))(handle_pin_command)
+        router.message(
+            F.chat.type.in_({"group", "supergroup"})
+            & F.text.regexp(
+                r"^\[[A-Za-z0-9]+\] ?[^\r\n]+邀请你加入卫戍协议[:：][^【\r\n]+【[^】\r\n]*模拟[^】\r\n]*】$"
+            )
+        )(handle_stronghold_invite)
         # 反频道马甲 anti_fake_users 模块
         router.message(Command("fake"))(handle_channel_manage_command)
         anti_anonymous_router.message(

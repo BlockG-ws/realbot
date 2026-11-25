@@ -50,7 +50,7 @@ def parse_pin_args(text: str) -> tuple[timedelta | None, bool, str]:
 
 async def expire_pin(bot, chat_id: int, message_id: int) -> None:
     try:
-        await bot.unpin_chat_message(chat_id, message_id)
+        await bot.unpin_chat_message(chat_id=chat_id, message_id=message_id)
     except TelegramAPIError:
         logging.exception("无法自动取消 chat=%s, message=%s 的置顶", chat_id, message_id)
         schedule_pin(bot, chat_id, message_id, datetime.now(timezone.utc) + timedelta(minutes=5))
@@ -74,6 +74,20 @@ async def recover_pin_jobs(bot) -> None:
     for pin in await PinExpiration.all():
         schedule_pin(bot, pin.chat_id, pin.message_id, pin.expires_at)
 
+async def handle_stronghold_invite(message: Message) -> None:
+    await message.bot.pin_chat_message(
+        message.chat.id,
+        message.message_id,
+        disable_notification=True,
+    )
+
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+    await PinExpiration.create(
+        chat_id=message.chat.id,
+        message_id=message.message_id,
+        expires_at=expires_at,
+    )
+    schedule_pin(message.bot, message.chat.id, message.message_id, expires_at)
 
 async def handle_pin_command(message: Message) -> None:
     if not message.chat.type in ["group", "supergroup"]:

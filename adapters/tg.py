@@ -25,6 +25,7 @@ from core.anti_fake_users import (
 )
 from core.cfg import handle_config_command
 from core.error import handle_error
+from core.hxp import router as hxp_router
 from core.inline import handle_inline_query
 from core.ip import handle_ip_command
 from core.lottery import router as lottery_router, handle_lottery_command
@@ -183,6 +184,7 @@ class TelegramAdapter:
         # Include router in dispatcher
         # self.dp.include_router(unpin_router)
         # 通用的路由
+        self.dp.include_router(hxp_router)
         self.dp.include_router(router)
         self.dp.include_router(actions_router)
         self.dp.include_router(anti_anonymous_router)

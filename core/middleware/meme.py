@@ -52,7 +52,7 @@ class ThreeKingdomsMiddleWare(BaseMiddleware):
             if "325" in text or "三百二十五" in text:
                 await event.reply("苦也，这也言周")
             import re
-            if re.search(r"3\D?+2\D?+5", text):
+            if re.search(r"3\D?+2\D?+5", text) and not "325" in text:
                 await event.reply("注意到")
             import random
             if random.randint(1,1000) == 1:

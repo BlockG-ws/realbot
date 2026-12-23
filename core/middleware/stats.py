@@ -2,55 +2,8 @@ from aiogram import BaseMiddleware
 from aiogram.types import Message
 from typing import Callable, Dict, Any, Awaitable
 
-from datetime import datetime, timedelta
-from adapters.db.stats import update_group_stats, update_user_stats, get_24h_message_stats, update_24h_message
+from adapters.db.stats import update_group_stats, update_user_stats
 from config import config
-
-
-async def cleanup_old_messages(chat_id: int):
-    """清理超过24小时的消息记录"""
-    messages_24h = await get_24h_message_stats(chat_id)
-    if not messages_24h:
-        return
-
-    messages = messages_24h.get('messages')
-    if not messages:
-        # ensure structure exists for downstream code
-        messages_24h.setdefault('messages', [])
-        messages_24h.setdefault('messages_24h', {})
-        messages_24h.setdefault('active_users', {})
-        return
-
-    cutoff_time = datetime.now() - timedelta(hours=24)
-    cleaned_messages = []
-    for msg in messages:
-        ts = msg.get('timestamp')
-        if ts is None:
-            continue
-        try:
-            msg_time = datetime.fromisoformat(ts) if isinstance(ts, str) else datetime.fromtimestamp(float(ts))
-        except Exception:
-            # Skip messages with invalid timestamp formats
-            continue
-        if msg_time > cutoff_time:
-            cleaned_messages.append(msg)
-
-    messages_24h['messages'] = cleaned_messages
-
-    # Update message count safely
-    messages_24h.setdefault('messages_24h', {})
-    messages_24h['messages_24h']['message_count'] = len(cleaned_messages)
-
-    # Recompute active users (count messages per user), skip entries without user_id
-    active_users_dict = {}
-    for msg in cleaned_messages:
-        user_id = msg.get('user_id')
-        if user_id is None:
-            continue
-        active_users_dict[user_id] = active_users_dict.get(user_id, 0) + 1
-    messages_24h['active_users'] = active_users_dict
-    # 保存更新后的24小时消息统计到数据库
-    await update_24h_message(chat_id, messages_24h)
 
 
 class MessageStatsMiddleware(BaseMiddleware):
@@ -94,9 +47,6 @@ class MessageStatsMiddleware(BaseMiddleware):
                 await update_user_stats(chat_id, user_id, username, name, attr='wocai_count')
             if event.sticker and event.sticker.file_unique_id in ['AQAD6AUAAgGeUVZy']:
                 await update_user_stats(chat_id, user_id, username, name, attr='wocai_count')
-
-            # 清理超过24小时的记录
-            await cleanup_old_messages(chat_id)
 
         return await handler(event, data)
 

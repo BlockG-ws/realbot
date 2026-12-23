@@ -10,6 +10,12 @@ async def get_24h_message_stats(chat_id: int) -> dict:
     stats, _ = await Stats.get_or_create(chat_id=chat_id)
     return stats.messages_24h or {}
 
+async def reset_daily_message_stats() -> int:
+    """Reset today's message statistics for all group chats."""
+    return await Stats.all().update(
+        messages_24h={"messages": [], "message_count": 0, "active_users": {}}
+    )
+
 async def get_user_stats(chat_id: int, user_id: int) -> dict:
     """Retrieve statistics for a specific user in a group chat."""
     stats, _ = await Stats.get_or_create(chat_id=chat_id)

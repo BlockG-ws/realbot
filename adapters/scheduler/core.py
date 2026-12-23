@@ -34,4 +34,7 @@ class Scheduler:
     def start(self):
         """Start the scheduler."""
         self.scheduler.start()
+        from adapters.scheduler.stats import schedule_daily_stats_reset
+
+        schedule_daily_stats_reset()
 

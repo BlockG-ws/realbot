@@ -59,7 +59,7 @@ async def handle_stats_command(message: Message):
         name = user_data['name'] or user_data['username'] or str(user_id)
         text += f"{i}. {name}: {user_data['message_count']} 条\n"
     text += "</blockquote>\n\n"
-    text += "📈 24小时内发言排行榜:\n"
+    text += "📈 今日发言排行榜:\n"
     text += "<blockquote expandable>"
     for i, (user_id, user_data) in enumerate(sorted_24h_users[:10], 1):
         name = user_data['name'] or user_data['username'] or str(user_id)
